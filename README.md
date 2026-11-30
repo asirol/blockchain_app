@@ -2,6 +2,12 @@
 
 DiplomaChain je Web3 aplikacija za fakultete koja izdaje digitalne diplome na Sepolia blockchainu te studentima i poslodavcima omogućuje brzu provjeru njihove autentičnosti.
 
+## Objava na Sepoliji
+
+- Token: [`0x06849D78745A8e03Df544f2fB3b0Cc2907aF6370`](https://sepolia.etherscan.io/address/0x06849D78745A8e03Df544f2fB3b0Cc2907aF6370)
+- Transakcija objave: [`0x9a1be56db0f43ea7b35ac384b3a0e1c0b8027b254f501b6bb6ec036d9a4f35b5`](https://sepolia.etherscan.io/tx/0x9a1be56db0f43ea7b35ac384b3a0e1c0b8027b254f501b6bb6ec036d9a4f35b5)
+- Prva dodjela bodova: [`0x633838a9a230b79c9e898acd5ae0ac16ed604de9286b1087aac188da0330e1bb`](https://sepolia.etherscan.io/tx/0x633838a9a230b79c9e898acd5ae0ac16ed604de9286b1087aac188da0330e1bb)
+
 ## Frontend
 
 Frontend se nalazi u [frontend/](./frontend/) i koristi Vue 3, Vite, Pinia i Tailwind CSS. Javna provjera dostupna je na `/`, a fakultetsko sučelje na `/fakultet`. Pristup fakultetskom sučelju zahtijeva povezivanje MetaMask računa koji je vlasnik ugovora. Javna provjera ne zahtijeva novčanik.

@@ -88,3 +88,12 @@ Pravila:- jedan it() po kriteriju tokena, naziv počinje oznakom kriterija (npr.
 - S1 prije popravka: `npx.cmd hardhat test --grep "S1:"` — 0 passing, 1 failing; `AssertionError: Expected transaction to be reverted`. `renounceOwnership` nije revertirao iako test zahtijeva da bude onemogućen.
 - Provjera nakon popravka: `npx.cmd hardhat test` — 13 passing (uključujući svih 12 testova iz Vježbe 4 i S1).
 - Commit: aff3280ed0b241ceb7ab2ef600a1fcee7ac3b851
+
+## T6 — Objava na Sepoliji (30.11.2026.)
+- Cilj termina: Objava tokena na Sepoliji.
+- Najkorisniji prompt (kopiran u cijelosti):
+- Što je AI napravio dobro: 
+- Što je AI napravio drugačije nego što sam očekivao:
+- Što sam dodao u AGENTS.md: Danas ništa
+- Provjera: 
+- Commit: 
