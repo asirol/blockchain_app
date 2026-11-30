@@ -251,4 +251,26 @@ describe("DiplomaChain", function () {
 
     expect(await diplomaChain.owner()).to.equal(owner.address);
   });
+
+  it("S2: napadac ne moze prenijeti vlasnikove tokene", async function () {
+    const amount = ethers.parseUnits("25", 18);
+
+    await expect(
+      diplomaChain.connect(otherUser).transfer(recipient.address, amount)
+    ).to.be.revertedWith(accessDenied);
+
+    expect(await diplomaChain.balanceOf(owner.address)).to.equal(initialSupply);
+    expect(await diplomaChain.balanceOf(recipient.address)).to.equal(0);
+  });
+
+  it("S3: napadac ne moze spaliti vlasnikove tokene", async function () {
+    const amount = ethers.parseUnits("25", 18);
+
+    await expect(
+      diplomaChain.connect(otherUser).burn(amount)
+    ).to.be.revertedWith(accessDenied);
+
+    expect(await diplomaChain.balanceOf(owner.address)).to.equal(initialSupply);
+    expect(await diplomaChain.totalSupply()).to.equal(initialSupply);
+  });
 });

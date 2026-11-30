@@ -86,7 +86,8 @@ Pravila:- jedan it() po kriteriju tokena, naziv počinje oznakom kriterija (npr.
 - U ugovor nikad ne spremam lozinku, kod za popust ni osobni podatak jer su podaci u blockchain memoriji javno čitljivi i trajno zapisani.
 - Usporedba tablica: Ja sam pronašla više problema: nedostaje provjera tekstualnih ulaza, postoji mogućnost prijenosa tokena uz odobrenje, javni osobni podaci se trajno zapisuju, mogućnost trajnog oduzimanja vlasništva. AI je pronašao samo posljednji problem vezan uz vlasništvo.
 - S1 prije popravka: `npx.cmd hardhat test --grep "S1:"` — 0 passing, 1 failing; `AssertionError: Expected transaction to be reverted`. `renounceOwnership` nije revertirao iako test zahtijeva da bude onemogućen.
-- Provjera nakon popravka: `npx.cmd hardhat test` — 13 passing (uključujući svih 12 testova iz Vježbe 4 i S1).
+- Dodatni sigurnosni testovi: `S2` provjerava da napadac ne može prenijeti vlasnikove tokene, a `S3` da ne može spaliti vlasnikove tokene. Pozivi napadaca odbijaju se i provjere stanja potvrđuju da se saldo i ukupna količina ne mijenjaju.
+- Provjera nakon popravka: `npx.cmd hardhat test` — 20 passing (uključujući 12 testova iz Vježbe 4 i S1-S3).
 - Commit: aff3280ed0b241ceb7ab2ef600a1fcee7ac3b851
 
 ## T6 — Objava na Sepoliji (30.11.2026.)
