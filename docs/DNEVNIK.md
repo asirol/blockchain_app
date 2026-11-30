@@ -118,7 +118,7 @@ Zamijeni BodoviUdruge i postaviAdministratora svojim nazivima. Ako tvoj konstruk
 - Što je AI napravio drugačije nego što sam očekivao: Dovep je do greške koja je nastala pri dodatnom pozivu totalSupply() nakon što je ugovor već bio objavljen, a adresa i vlasnik potvrđeni. 
 - Što sam dodao u AGENTS.md: Danas ništa
 - Provjera: npx hardhat run scripts/deploy.js --network sepolia
-- Commit: 
+- Commit: c200a90a33a5ca628c41b8463c0d2a361c654142
 
 | Polje na Etherscanu | Što znači | Tvoja vrijednost |
 |---|---|---|
