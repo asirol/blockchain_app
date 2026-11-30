@@ -92,8 +92,47 @@ Pravila:- jedan it() po kriteriju tokena, naziv počinje oznakom kriterija (npr.
 ## T6 — Objava na Sepoliji (30.11.2026.)
 - Cilj termina: Objava tokena na Sepoliji.
 - Najkorisniji prompt (kopiran u cijelosti):
-- Što je AI napravio dobro: 
-- Što je AI napravio drugačije nego što sam očekivao:
+Proširi scripts/deploy.js iz Vježbe 4 da ispiše sve što ćeš trebati u Dijelu 3:
+import { network } from "hardhat";
+const { ethers, networkName } = await network.connect();
+const [vlasnik] = await ethers.getSigners();
+console.log("Mreza:", networkName, "| racun:", vlasnik.address);
+console.log("Saldo:", ethers.formatEther(await 
+ethers.provider.getBalance(vlasnik.address)), "ETH");
+const token = await ethers.deployContract("BodoviUdruge");
+console.log("Transakcija objave:", token.deploymentTransaction().hash);
+await token.waitForDeployment();
+const adresa = await token.getAddress();
+console.log("Token objavljen na adresi:", adresa);
+const tx = await token.postaviAdministratora(vlasnik.address, true);
+await tx.wait();
+console.log("Postavljen administrator, transakcija:", tx.hash);
+Page 4 of 9
+Vježba 6 — Objava na Sepoliji
+if (networkName === "sepolia") {
+console.log("Etherscan:", 
+`https://sepolia.etherscan.io/address/${adresa}`);
+}
+Zamijeni BodoviUdruge i postaviAdministratora svojim nazivima. Ako tvoj konstruktor prima parametre, predaj ih kao drugi argument deployContract. Ovo treba biti u skladu s DiplomaChain aplikacijom.
+- Što je AI napravio dobro: Proširio je deploy.js u skladu s zadatkom i aplikacijom.
+- Što je AI napravio drugačije nego što sam očekivao: Dovep je do greške koja je nastala pri dodatnom pozivu totalSupply() nakon što je ugovor već bio objavljen, a adresa i vlasnik potvrđeni. 
 - Što sam dodao u AGENTS.md: Danas ništa
-- Provjera: 
+- Provjera: npx hardhat run scripts/deploy.js --network sepolia
 - Commit: 
+
+| Polje na Etherscanu | Što znači | Tvoja vrijednost |
+|---|---|---|
+| Status | Uspjela ili pala | Uspješna (Success) |
+| Block | U kojem je bloku i koliko potvrda ima | 12.242.480; 68 potvrda |
+| From | Tvoj razvojni račun | `0x3Ef8a2C560C0efCECFCE26F8bbFdf7ce50C1bcD` |
+| To | Piše *Contract Creation* i adresu novog ugovora: objava nema primatelja | `0x06849d78745a8e03df544f2fb3b0cc2907af6370` |
+| Value | 0 ETH: objava ne šalje novac | 0 ETH |
+| Gas Used | Koliko je posla mreža napravila | 18.000.865 (99,21% od limita 18.144.896) |
+| Gas Price | Cijena jedne jedinice gasa u tom trenutku (Gwei) | 0,100000008 Gwei |
+| Transaction Fee | Gas Used × Gas Price, ono što si platio | 0,00180008664400692 ETH |
+
+- Transakcija objave: [Etherscan](https://sepolia.etherscan.io/tx/0x9a1be56db0f43ea7b35ac384b3a0e1c0b8027b254f501b6bb6ec036d9a4f35b5), blok 12.242.480, gas 18.000.865 (limit 18.144.896; iskorišteno 99,21%), naknada 0,00180008664400692 ETH.
+- Gas lokalno (Vježba 4): 1.963.119. Gas na Sepoliji: 18.000.865. Razlika: 16.037.746 gasa (oko 9,2 puta).
+- Zašto su isti ili različiti: vrijednosti nisu iste. Gas Used mjeri izvršeni posao; mrežna cijena mijenja naknadu, ne količinu gasa. 
+- Događaji u transakciji dodjele: [Etherscan Logs](https://sepolia.etherscan.io/tx/0x633838a9a230b79c9e898acd5ae0ac16ed604de9286b1087aac188da0330e1bb#eventlog) prikazuje jedan događaj `Transfer`: od `0x3Ef8a2C560C0efCFECCFE26F8bbFdf7ce50C1bcD` prema `0x20226D6Cee6c55E262B30037E407011b97D82711`, za 10 DPLC. To nije mint od nulte adrese i nema zasebnog događaja dodjele s razlogom; skripta koristi ERC-20 `transfer()` za prijenos postojećih tokena.
+- Greška ili prijedlog AI-ja koji sam odbio: AI je ranije Gas Used označio kao izračunatu vrijednost.
