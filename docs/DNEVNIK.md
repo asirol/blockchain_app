@@ -137,3 +137,42 @@ Zamijeni BodoviUdruge i postaviAdministratora svojim nazivima. Ako tvoj konstruk
 - Zašto su isti ili različiti: vrijednosti nisu iste. Gas Used mjeri izvršeni posao; mrežna cijena mijenja naknadu, ne količinu gasa. 
 - Događaji u transakciji dodjele: [Etherscan Logs](https://sepolia.etherscan.io/tx/0x633838a9a230b79c9e898acd5ae0ac16ed604de9286b1087aac188da0330e1bb#eventlog) prikazuje jedan događaj `Transfer`: od `0x3Ef8a2C560C0efCFECCFE26F8bbFdf7ce50C1bcD` prema `0x20226D6Cee6c55E262B30037E407011b97D82711`, za 10 DPLC. To nije mint od nulte adrese i nema zasebnog događaja dodjele s razlogom; skripta koristi ERC-20 `transfer()` za prijenos postojećih tokena.
 - Greška ili prijedlog AI-ja koji sam odbio: AI je ranije Gas Used označio kao izračunatu vrijednost.
+
+## T7 — Web sučenje: novčanik i čitanje (7.12.2026.)
+- Cilj termina: Napraviti web sučelje u Vueu koje se spaja na MetaMask i čita podatke s lanca.
+- Najkorisniji prompt (kopiran u cijelosti):
+- Što je AI napravio dobro:
+- Što je AI napravio drugačije nego što sam očekivao:
+- Što sam dodao u AGENTS.md: Danas ništa
+- Provjera:
+- Commit:
+
+### Dio 2 — izvoz konfiguracije ugovora
+- Dodana je `scripts/izvezi-za-sucelje.js`; ne objavljuje ugovor i čita ABI iz `artifacts/contracts/DiplomaChain.sol/DiplomaChain.json`.
+- ABI artefakta sadrži `balanceOf` i događaj `Transfer` (ugovor nema zaseban događaj dodjele bodova).
+- Bez `--network sepolia`: izvoz je prekinut jer ugovor nije pronađen na mreži `default` (chainId 31337); JSON nije zapisan.
+- Pogrešna adresa (promijenjena znamenka), na lokalnoj mreži: izvoz je prekinut jer ugovor nije pronađen na `default` (chainId 31337); JSON nije zapisan.
+- Točni Sepolia podaci: pokrenuto `npx hardhat run scripts/izvezi-za-sucelje.js --network sepolia`; skripta je ispisala chainId `11155111`, adresu `0x06849D78745A8e03Df544f2fB3b0Cc2907aF6370` i blok objave `12242480`. Blok se podudara s Etherscanom.
+- Generirani `frontend/src/ugovori/DiplomaChain.json` sadrži polja `adresa`, `chainId`, `blokObjave` i ABI; datoteka nije ignorirana Gitom i ne sadrži privatni ključ.
+
+### Dio 3 — pregled i spajanje novčanika
+
+| Provjera | Status | Obrazloženje |
+|---|---|---|
+| Ethers v6 `BrowserProvider` i `Contract` | Popravljeno | Dodani su named imports iz `ethers`; `Web3Provider` iz v5 i `web3.js` se ne koriste. |
+| Provider i ugovor nisu Pinia stanje | Popravljeno | `BrowserProvider` je obična varijabla modula u `src/blockchain.js`; ugovor nastaje u funkciji i nikad se ne sprema u store. |
+| Ethers objekti nisu omotani Vue reaktivnošću | Vrijedilo | Store izlaže samo obične vrijednosti: stringove, bigint, boolean i statusne boolean vrijednosti. |
+| Mreža se provjerava prije poziva ugovora | Popravljeno | `osvjezi()` provjerava chainId prema vrijednosti iz JSON-a prije čitanja salda, vlasnika, decimala i simbola. |
+| Read-only ugovor koristi provider, ne signer | Popravljeno | `getReadOnlyContract()` predaje `BrowserProvider`; sučelje ne traži signer. |
+| Adresa, chainId i ABI dolaze iz JSON-a | Vrijedilo | `src/blockchain.js` koristi `src/ugovori/DiplomaChain.json` generiran u Dijelu 2. |
+| Promjena računa/mreže osvježava stanje | Popravljeno | `accountsChanged` i `chainChanged` pokreću `osvjezi()`; promjena mreže resetira provider. |
+| App.vue nema ethers logiku | Vrijedilo | Komponenta prikazuje stanje storea i poziva njegove funkcije; ethers se koristi u blockchain modulu i storeovima. |
+| Sučelje ne šalje transakcije | Popravljeno | Uklonjeni su lokalni ETH demo, MetaMask slanje i izdavanje diploma; javna PDF provjera ostaje read-only. |
+| MetaMask bez instalacije i pogrešna mreža | Popravljeno | Prikazuju se instalacijska uputa i poruka s očekivanim Sepolia chainId `11155111`. |
+
+Opis funkcija u `frontend/src/blockchain.js`:
+- `getBrowserProvider()` jednom stvara i vraća MetaMask `BrowserProvider`.
+- `getReadOnlyContract()` vraća ugovor spojen na `BrowserProvider`, bez signera.
+- `resetBrowserProvider()` odbacuje spremljeni provider kako bi se nakon promjene mreže izradio novi.
+
+Provjera implementacije: `npm run build` prolazi, a ručno testiranje u korisnikovu pregledniku potvrdilo je da je MetaMask spojen na Sepoliju i da aplikacija uspješno čita račun `0x3ef8a2c560c0efcfeccfe26f8bbfdf7ce50c1bcd`, saldo `999990.0 DPLC` i ulogu `Administrator / vlasnik`. Čitanje nije tražilo potpis niti slalo transakciju. Statička pretraga ne nalazi slanje transakcija, `getSigner()`, ethers v5 `Web3Provider` ni `web3.js` u frontend izvorima.

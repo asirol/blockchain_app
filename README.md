@@ -11,25 +11,22 @@ DiplomaChain je Web3 aplikacija za fakultete koja izdaje digitalne diplome na Se
 
 ## Frontend
 
-Frontend se nalazi u [frontend/](./frontend/) i koristi Vue 3, Vite, Pinia i Tailwind CSS. Javna provjera dostupna je na `/`, a fakultetsko sučelje na `/fakultet`. Pristup fakultetskom sučelju zahtijeva povezivanje MetaMask računa koji je vlasnik ugovora. Javna provjera ne zahtijeva novčanik.
+Frontend se nalazi u [frontend/](./frontend/) i koristi Vue 3, Vite i Pinia. MetaMask se spaja na Sepoliju radi read-only prikaza DPLC salda i uloge računa. Javna provjera PDF diplome dostupna je bez povezivanja novčanika. Sučelje ne šalje transakcije.
 
-### Pokretanje lokalnog Web3 toka
+### Konfiguracija frontenda za Sepoliju
 
-1. U jednom terminalu pokrenite lokalni čvor:
-
-```bash
-npx hardhat node
-```
-
-2. U drugom terminalu deployajte ugovor i zapamtite ispisanu adresu:
+Izvezite podatke postojeće objave prije pokretanja frontenda:
 
 ```bash
-npx hardhat run scripts/deploy.js --network localhost
+npx hardhat run scripts/izvezi-za-sucelje.js --network sepolia
 ```
 
-3. Kopirajte `frontend/.env.example` u `frontend/.env` i postavite adresu ugovora.
-U MetaMasku importirajte jedan od računa koje je ispisao `hardhat node` i dodajte mrežu
-`Hardhat Localhost` (RPC `http://127.0.0.1:8545`, chain ID `31337`).
+Skripta provjerava postojeći ugovor i potvrdu transakcije objave, zatim zapisuje adresu,
+chain ID, blok objave i ABI iz Hardhat artefakta u
+`frontend/src/ugovori/DiplomaChain.json`. Frontend koristi taj JSON; ne kopirajte
+adresu ni ABI ručno i nemojte ponovno objaviti ugovor. JSON sadrži samo javne podatke.
+
+Za pokretanje frontenda i povezivanje novčanika:
 
 ```bash
 cd frontend
@@ -37,13 +34,6 @@ npm install
 npm run dev
 ```
 
-Frontend sada koristi ABI ugovora i stvarne pozive `issueDiploma`, `getDiploma`
-i `getDiplomaByHash`.
-Čitanje diploma radi preko lokalnog RPC-a bez MetaMaska; MetaMask se koristi za
-transakciju izdavanja i mora biti povezan na račun vlasnika ugovora. Nakon
-deploya provjerite da `VITE_DIPLOMA_CHAIN_ADDRESS` u `frontend/.env` odgovara
-ispisanoj adresi ugovora. Početni Hardhat račun koji je deployao ugovor je vlasnik.
-Za provjeru autentičnosti učitajte istu PDF datoteku koja je korištena pri
-izdavanju; preglednik lokalno izračuna njezin hash i traži odgovarajući zapis na
-ugovoru. Datoteka se ne šalje na blockchain. Nakon izmjene pametnog ugovora
-potrebno ga je ponovno deployati i ažurirati adresu u `frontend/.env`.
+`VITE_RPC_URL` je opcionalan; bez njega frontend koristi javni Sepolia RPC endpoint.
+U MetaMasku ručno odaberi Sepolia (chain ID `11155111`). Povezivanje traži samo
+dopuštenje za čitanje adrese; čitanje salda i uloge ne traži potpis ni gas.
