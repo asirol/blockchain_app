@@ -141,17 +141,19 @@ Zamijeni BodoviUdruge i postaviAdministratora svojim nazivima. Ako tvoj konstruk
 ## T7 — Web sučenje: novčanik i čitanje (7.12.2026.)
 - Cilj termina: Napraviti web sučelje u Vueu koje se spaja na MetaMask i čita podatke s lanca.
 - Najkorisniji prompt (kopiran u cijelosti):
-- Što je AI napravio dobro:
-- Što je AI napravio drugačije nego što sam očekivao:
+Napravi skriptu scripts/izvezi-za-sucelje.js. Na vrhu ima tri vrijednosti koje upisuješ iz README-a: naziv svog ugovora, adresu i hash transakcije objave; spaja se na mrežu na kojoj je pokrenuta, isto kao njezin chainId; deploy.js iz Vježbe 6, i čita provjerava da na adresi stvarno postoji ugovor (getCode ne smije vratiti 0x ), a ako ne postoji, prekida s porukom koja kaže na kojoj mreži ga nema; Page 3 of 8 iz potvrde transakcije objave čita broj bloka i provjerava da je adresa novog ugovora ista kao upisana; iz svoje datoteke u artifacts/ uzima samo ABI; zapisuje JSON s poljima adresa , chainId , blokObjave i frontend/src/ugovori/ i ispisuje što je zapisala.
+- Što je AI napravio dobro: Sve što je napravio radilo je iz prve. 
+- Što je AI napravio drugačije nego što sam očekivao: Sa mog postojećeg frontenda maknuo je dio dodavanja diploma i pustio samo dio pregleda diploma i povezivanje s metamaskom. 
 - Što sam dodao u AGENTS.md: Danas ništa
-- Provjera:
-- Commit:
+- Provjera: Spojila sam se s MetaMaskom i provjerila slado i ulogu te dodatno provjeril postojanje diplome. 
+- Commit: ad7e9fbec5e6981f2709a690069be2dd13bb0a0a
 
 ### Dio 2 — izvoz konfiguracije ugovora
 - Dodana je `scripts/izvezi-za-sucelje.js`; ne objavljuje ugovor i čita ABI iz `artifacts/contracts/DiplomaChain.sol/DiplomaChain.json`.
 - ABI artefakta sadrži `balanceOf` i događaj `Transfer` (ugovor nema zaseban događaj dodjele bodova).
 - Bez `--network sepolia`: izvoz je prekinut jer ugovor nije pronađen na mreži `default` (chainId 31337); JSON nije zapisan.
-- Pogrešna adresa (promijenjena znamenka), na lokalnoj mreži: izvoz je prekinut jer ugovor nije pronađen na `default` (chainId 31337); JSON nije zapisan.
+- Pogrešna adresa (promijenjena zadnja znamenka), na lokalnoj mreži: izvoz je prekinut jer ugovor nije pronađen na `default` (chainId 31337); JSON nije zapisan.
+- Pogrešna adresa na Sepoliji: testna adresa `0x06849d78745a8E03DF544f2Fb3B0Cc2907af6371` vraća `0x` iz `getCode()`, pa skripta treba prekinuti porukom da ugovora nema na mreži Sepolia (chainId 11155111) i ne zapisati krivi JSON. Provjera je izvršena putem Sepolia Blockscout JSON-RPC provajdera.
 - Točni Sepolia podaci: pokrenuto `npx hardhat run scripts/izvezi-za-sucelje.js --network sepolia`; skripta je ispisala chainId `11155111`, adresu `0x06849D78745A8e03Df544f2fB3b0Cc2907aF6370` i blok objave `12242480`. Blok se podudara s Etherscanom.
 - Generirani `frontend/src/ugovori/DiplomaChain.json` sadrži polja `adresa`, `chainId`, `blokObjave` i ABI; datoteka nije ignorirana Gitom i ne sadrži privatni ključ.
 
