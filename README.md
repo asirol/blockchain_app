@@ -35,5 +35,7 @@ npm run dev
 ```
 
 `VITE_RPC_URL` je opcionalan; bez njega frontend koristi javni Sepolia RPC endpoint.
+Povijest `Transfer` događaja koristi Blockscoutov javni Sepolia JSON-RPC endpoint
+(`VITE_HISTORY_RPC_URL`), jer neki javni RPC-ji ne nude arhivske logove od bloka objave.
 U MetaMasku ručno odaberi Sepolia (chain ID `11155111`). Povezivanje traži samo
 dopuštenje za čitanje adrese; čitanje salda i uloge ne traži potpis ni gas.

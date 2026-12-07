@@ -175,4 +175,17 @@ Opis funkcija u `frontend/src/blockchain.js`:
 - `getReadOnlyContract()` vraća ugovor spojen na `BrowserProvider`, bez signera.
 - `resetBrowserProvider()` odbacuje spremljeni provider kako bi se nakon promjene mreže izradio novi.
 
-Provjera implementacije: `npm run build` prolazi, a ručno testiranje u korisnikovu pregledniku potvrdilo je da je MetaMask spojen na Sepoliju i da aplikacija uspješno čita račun `0x3ef8a2c560c0efcfeccfe26f8bbfdf7ce50c1bcd`, saldo `999990.0 DPLC` i ulogu `Administrator / vlasnik`. Čitanje nije tražilo potpis niti slalo transakciju. Statička pretraga ne nalazi slanje transakcija, `getSigner()`, ethers v5 `Web3Provider` ni `web3.js` u frontend izvorima.
+Provjera implementacije: `npm run build` prolazi. Potvrđena je veza MetaMaska sa Sepolijom, a sučelje očitava račun `0x3ef8a2c560c0efcfeccfe26f8bbfdf7ce50c1bcd`, saldo `999990.0 DPLC` i ulogu `Administrator / vlasnik`. Čitanje ne traži potpis niti šalje transakciju. Statička pretraga ne nalazi slanje transakcija, `getSigner()`, ethers v5 `Web3Provider` ni `web3.js` u frontend izvorima.
+
+### Dio 4 — scenariji, usporedba i povijest događaja
+
+- Povijest je implementirana pomoću `Transfer` događaja iz ABI-ja, čitanjem od `blokObjave` (`12242480`) do `latest`; tablica prikazuje primatelja, iznos kao tekst, blok, hash transakcije i napomenu da događaj ne sadrži razlog.
+- Razlog dodjele se ne može iščitati iz `Transfer`: ABI sadrži samo `from`, `to` i `value`. Ne izmišljamo razlog; redovi su označeni kao ERC-20 prijenosi bez ugrađenog razloga.
+- Tablica prikazuje najnovije događaje prve. Čitamo od bloka objave, a ne bloka 0, jer ugovor prije objave nije postojao, a duga povijest može prijeći javnog RPC-a dopušteni log raspon/arhivsku dostupnost.
+- Administrator: potvrđeno — na Sepoliji račun `0x3ef8a2c560c0efcfeccfe26f8bbfdf7ce50c1bcd` ima ulogu `Administrator / vlasnik` i saldo `999990.0 DPLC`.
+- Drugi račun: potvrđeno — račun `0x20226D6Cee6c55E262B30037E407011b97D82711` prikazuje ulogu `Korisnik` i saldo `10.0 DPLC`. Promjena računa osvježava adresu, saldo i ulogu automatski.
+- Usporedba salda: Blockscout Sepolia `Read Contract`/`balanceOf` (`eth_call`) daje `999990 DPLC` za vlasnika i `10 DPLC` za drugi račun; obje vrijednosti odgovaraju sučelju.
+- Događaji: Etherscan transakcija objave prikazuje `Logs (2)` (početni ERC-20 `Transfer` mint od nulte adrese i `OwnershipTransferred`), a transakcija dodjele prikazuje jedan `Transfer` od 10 DPLC. Tablica filtrira `Transfer`, pa ukupno ima 2 retka. Blockscoutovi ugovorni logovi ne prikazuju zaseban događaj dodjele, samo te dvije `Transfer` zapise.
+- Povijest je isprva pala s `could not coalesce error` / `pruned history unavailable` jer Publicnode RPC nema potrebnu arhiviranu povijest. Prebačen je samo upit događaja na Blockscout Sepolia JSON-RPC endpoint (`VITE_HISTORY_RPC_URL`); neovisna provjera endpointa vraća 2 događaja od bloka objave.
+- Pogrešna mreža i povratak: potvrđeno — na pogrešnoj mreži sučelje prikazuje očekivani chainId `11155111`; nakon povratka na Sepoliju podaci se vrate bez osvježavanja stranice.
+- Čitanje salda ne otvara MetaMask jer je `balanceOf` `view` poziv, izvršen preko provider-a bez potpisa ili transakcije; ne troši gas korisnika.

@@ -138,6 +138,59 @@ async function verifyDiploma() {
 
       <section class="rounded-2xl border border-[#e5ebf5] bg-white p-6 shadow-soft sm:p-8">
         <div class="mb-5">
+          <p class="text-xs font-bold uppercase tracking-[0.15em] text-[#2563eb]">Događaji ugovora</p>
+          <h2 class="mt-2 font-display text-xl font-bold text-[#172b4d]">Povijest dodjela tokena</h2>
+          <p class="mt-2 text-sm leading-6 text-[#64748b]">
+            ERC-20 `Transfer` događaji od bloka objave {{ deploymentBlock }} do najnovijeg bloka.
+            Događaj ne sadrži razlog dodjele.
+          </p>
+        </div>
+        <p v-if="wallet.greskaPovijesti" role="alert" class="mb-4 text-sm text-[#b85d73]">
+          Povijest nije dostupna: {{ wallet.greskaPovijesti }}
+        </p>
+        <div v-else-if="wallet.ucitava && !wallet.povijestDodjela.length" class="py-6 text-center text-sm text-[#64748b]">
+          Učitavanje događaja s blockchaina...
+        </div>
+        <div v-else-if="!wallet.povijestDodjela.length" class="py-6 text-center text-sm text-[#64748b]">
+          Nema Transfer događaja od bloka objave.
+        </div>
+        <div v-else class="overflow-x-auto">
+          <table class="w-full min-w-[760px] text-left">
+            <thead>
+              <tr class="border-b border-[#eaf0f7] text-[10px] uppercase tracking-wider text-[#94a3b8]">
+                <th class="pb-3 pr-4 font-bold">Član / primatelj</th>
+                <th class="pb-3 pr-4 font-bold">Iznos</th>
+                <th class="pb-3 pr-4 font-bold">Razlog</th>
+                <th class="pb-3 pr-4 font-bold">Blok</th>
+                <th class="pb-3 font-bold">Transakcija</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="(transfer, index) in wallet.povijestDodjela"
+                :key="`${transfer.hashTransakcije}-${index}`"
+                class="border-b border-[#f1f5f9] last:border-0"
+              >
+                <td class="break-all py-4 pr-4 font-mono text-xs text-[#334155]">{{ transfer.clan }}</td>
+                <td class="whitespace-nowrap py-4 pr-4 text-xs font-semibold text-[#334155]">{{ transfer.iznos }} DPLC</td>
+                <td class="py-4 pr-4 text-xs text-[#64748b]">{{ transfer.razlog }}</td>
+                <td class="py-4 pr-4 text-xs text-[#64748b]">{{ transfer.brojBloka }}</td>
+                <td class="max-w-[200px] break-all py-4 font-mono text-[10px] text-[#2563eb]">
+                  <a
+                    :href="`https://sepolia.etherscan.io/tx/${transfer.hashTransakcije}`"
+                    target="_blank"
+                    rel="noreferrer"
+                    class="hover:underline"
+                  >{{ transfer.hashTransakcije }}</a>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="rounded-2xl border border-[#e5ebf5] bg-white p-6 shadow-soft sm:p-8">
+        <div class="mb-5">
           <p class="text-xs font-bold uppercase tracking-[0.15em] text-[#2563eb]">Javna provjera</p>
           <h2 class="mt-2 font-display text-xl font-bold text-[#172b4d]">Provjeri PDF diplome</h2>
           <p class="mt-2 text-sm leading-6 text-[#64748b]">
