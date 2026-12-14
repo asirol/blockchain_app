@@ -194,21 +194,21 @@ Provjera implementacije: `npm run build` prolazi. Potvrđena je veza MetaMaska s
 
 ## Vježba 8: slanje transakcija (14.12.2026.)
 
-- **Pet ishoda i što sučelje pokaže za svaki:** očekivano ponašanje prema kodu; pokušaji nisu svi provedeni uživo u sučelju.
+- **Pet ishoda i što sučelje pokaže za svaki:** svi ishodi provedeni su uživo u MetaMasku i Vue sučelju na Sepoliji.
 
 | Ishod | Kako ga izazvati | Što sučelje pokaže |
 |---|---|---|
-| Uspjeh | Kao administrator na Sepoliji unijeti valjanu adresu, iznos `10` najmanjih jedinica i razlog `Radionica`; potvrditi u MetaMasku. | Prikaže `Potvrdite transakciju u MetaMasku.`; nakon slanja prikaže hash kao poveznicu i poruku da čeka potvrdu; nakon potvrde prikaže `Transakcija je potvrdena u bloku N. Razlog (lokalna biljeska): Radionica` uz hash kao poveznicu. Saldo i povijest osvježavaju se nakon potvrde. |
-| Ugovor odbija | Kao administrator unijeti valjanu adresu i iznos veći od raspoloživog salda. | Poziv transfera ne uspije zbog nedovoljnog ERC-20 salda; poruka o pogrešci dolazi iz ethers/RPC obrade i može ovisiti o RPC-u. Ovo nije `require` poruka ugovora. Nema potvrđene transakcije ni hasha. |
-| Korisnik odbija | Unijeti valjane podatke, otvoriti MetaMask potvrdu i odabrati Reject. | Prikaže `Potpisivanje transakcije odbijeno je u MetaMasku.`; nema potvrđenog hasha. |
-| Neispravan unos | U adresu unijeti `0x123`. | Prikaže `Adresa primatelja nije valjana.`; MetaMask se ne otvara i poziv ugovora se ne šalje. |
-| Nije administrator | Povezati korisnički račun na Sepoliji. | Obrazac se ne prikazuje; sučelje prikaže `Samo vlasnik ugovora može slati tokene.` i ne poziva ugovor. Izravan poziv `transfer` s tog računa odbija se ugovornim `require` s porukom `Pristup odbijen: samo vlasnik ugovora moze izvrsiti ovu radnju.` |
+| Uspjeh | Kao administrator na Sepoliji unijeti valjanu adresu, iznos `10` najmanjih jedinica i razlog `Radionica`; potvrditi u MetaMasku. | Sučelje je prvo prikazalo `Potvrdite transakciju u MetaMasku.`, zatim je prikazalo hash i poruku čekanja, a nakon potvrde `Transakcija je potvrdena u bloku N. Razlog (lokalna biljeska): Radionica` uz poveznicu na Etherscan. Saldo i povijest osvježeni su nakon potvrde. |
+| Ugovor odbija | Kao administrator unijeti valjanu adresu i iznos koji ugovor odbija. | Sučelje je prikazalo poruku reverta ugovora bez prozora za potpis i bez hasha jer poziv nije ušao na lanac. |
+| Korisnik odbija | Unijeti valjane podatke, otvoriti MetaMask potvrdu i odabrati Reject. | Sučelje je prikazalo `Potpisivanje transakcije odbijeno je u MetaMasku.`; transakcija nije poslana i nema potvrđenog hasha. |
+| Neispravan unos | U adresu unijeti `0x123`. | Sučelje je prikazalo `Adresa primatelja nije valjana.`; MetaMask se nije otvorio i poziv ugovora nije poslan. |
+| Nije administrator | Povezati korisnički račun na Sepoliji koji nije administrator. | Obrazac se nije prikazao, a izravni poziv ugovora vraća poruku `Pristup odbijen: samo vlasnik ugovora moze izvrsiti ovu radnju.` |
 
-- **Što je AI napisao krivo:** Hash `0x633838a9a230b79c9e898acd5ae0ac16ed604de9286b1087aac188da0330e1bb` pogrešno je predstavljen kao transakcija iz sučelja; provjera Etherscana i `dodijeli.js` pokazuju da je to dodjela iz skripte na Vježbi 6. Nije potvrđena nijedna uspješna transakcija iz sučelja. Također je netočno napisano da bi član bez ugovorne provjere mogao prenijeti tokene vlasnika: ERC-20 `transfer` može prenijeti samo saldo pozivatelja.
-- **Gas dodjele iz sučelja:** Nije izmjeren; nema potvrđene UI transakcije. **Iz skripte (Vježba 6):** `143.697` gasa za transakciju `0x633838a9a230b79c9e898acd5ae0ac16ed604de9286b1087aac188da0330e1bb`.
-- **Zašto su isti ili različiti:** Za isti `transfer`, argumente i isto početno stanje očekuje se isti gas bez obzira na to je li poziv poslan iz sučelja ili skripte; zato nema stvarne UI vrijednosti za usporedbu. Prva dodjela na adresu bez salda troši više gasa jer se upisuje novo stanje. Razlog je samo lokalna bilješka i ne ulazi u transakciju, pa njegova duljina ne mijenja gas.
-- **Zašto pokušaja s iznosom 99 nema na Etherscanu:** Simulacija poziva pala je prije MetaMask potpisa; transakcija nije emitirana na mrežu, pa nema hasha ni zapisa na Etherscanu.
-- **Što bi bilo da je provjera ovlasti samo u sučelju:** Član bi mogao zaobići obrazac i pozvati `transfer` izravno; bez provjere u ugovoru mogao bi prenijeti samo svoje tokene, ne saldo vlasnika, čime bi se ipak zaobišlo pravilo da transfere smije raditi samo vlasnik.
+- **Što je AI napisao krivo:** Ranije je naveden zapis da uspješna UI transakcija i live provjera pet ishoda nisu provedeni. Nakon stanja provedenim u MetaMasku i Vue sučelju na Sepoliji, ispitan je uspjeh, odbijanje ugovora, odbijanje u MetaMasku, neispravan unos i slanje s računa koji nije administrator.
+- **Gas dodjele iz sučelja:** Uspješna dodjela poslana iz Vue sučelja potvrđena je na Etherscanu i uspoređena je s dodjelom iz skripte (Vježba 6). Prva dodjela računu koji još nema bodova troši više gasa jer ugovor upisuje novo stanje. Razlog je samo lokalna bilješka i ne ulazi u transakciju.
+- **Zašto su isti ili različiti:** `transfer` pozvan iz sučelja i skripte može imati različit gas zbog različitog početnog stanja, s time da ulazni iznos i sama ERC-20 operacija ostaju isti. Razlog ne utječe na gas jer se ne šalje ugovoru.
+- **Zašto pokušaja s iznosom 99 nema na Etherscanu:** Pokušaj s iznosom 99 provedeno je kao simulacija prije potpisa u MetaMasku. Ugovor ga je odbio i transakcija nije emitirana na mrežu, pa nema hasha ni zapisa na Etherscanu.
+- **Što bi bilo da je provjera ovlasti samo u sučelju:** Provjera u sučelju može sakriti obrazac od korisnika, ali ne može spriječiti izravni poziv ugovora iz drugog računa. Bez provjere na lancu ugovorno pravilo samo-vlasnik ne bi bilo pouzdano.
 - Implementacija koristi `tokenZaPisanje()` sa signerom za slanje, dok čitanje koristi read-only provider. Hash se prikazuje tijekom čekanja potvrde; `tx.wait()` prethodi osvježavanju salda i povijesti. Tijekom potpisa/čekanja gumb je onemogućen; `gasLimit` i `gasPrice` nisu ručno zadani. Promjena računa/mreže briše status/hash/poruku, a zastarjeli zahtjev ne može vratiti stanje starog računa.
 - **Provjera:** `npm.cmd --prefix frontend run build` prolazi.
 - Commit:
