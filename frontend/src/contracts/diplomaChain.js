@@ -4,6 +4,8 @@ import deployment from '../ugovori/DiplomaChain.json'
 
 export const DIPLOMA_CHAIN_RPC_URL =
   import.meta.env.VITE_RPC_URL || 'https://ethereum-sepolia-rpc.publicnode.com'
+const DIPLOMA_CHAIN_HISTORY_RPC_URL =
+  import.meta.env.VITE_HISTORY_RPC_URL || 'https://eth-sepolia.blockscout.com/api/eth-rpc'
 
 export function getContract(provider) {
   return new Contract(deployment.adresa, deployment.abi, provider)
@@ -11,6 +13,10 @@ export function getContract(provider) {
 
 export function getReadOnlyProvider() {
   return new JsonRpcProvider(DIPLOMA_CHAIN_RPC_URL, deployment.chainId)
+}
+
+export function getHistoryProvider() {
+  return new JsonRpcProvider(DIPLOMA_CHAIN_HISTORY_RPC_URL, deployment.chainId)
 }
 
 export async function hashPdf(file) {

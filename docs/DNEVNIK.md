@@ -209,6 +209,20 @@ Provjera implementacije: `npm run build` prolazi. Potvrđena je veza MetaMaska s
 - **Zašto su isti ili različiti:** `transfer` pozvan iz sučelja i skripte može imati različit gas zbog različitog početnog stanja, s time da ulazni iznos i sama ERC-20 operacija ostaju isti. Razlog ne utječe na gas jer se ne šalje ugovoru.
 - **Zašto pokušaja s iznosom 99 nema na Etherscanu:** Pokušaj s iznosom 99 provedeno je kao simulacija prije potpisa u MetaMasku. Ugovor ga je odbio i transakcija nije emitirana na mrežu, pa nema hasha ni zapisa na Etherscanu.
 - **Što bi bilo da je provjera ovlasti samo u sučelju:** Provjera u sučelju može sakriti obrazac od korisnika, ali ne može spriječiti izravni poziv ugovora iz drugog računa. Bez provjere na lancu ugovorno pravilo samo-vlasnik ne bi bilo pouzdano.
-- Implementacija koristi `tokenZaPisanje()` sa signerom za slanje, dok čitanje koristi read-only provider. Hash se prikazuje tijekom čekanja potvrde; `tx.wait()` prethodi osvježavanju salda i povijesti. Tijekom potpisa/čekanja gumb je onemogućen; `gasLimit` i `gasPrice` nisu ručno zadani. Promjena računa/mreže briše status/hash/poruku, a zastarjeli zahtjev ne može vratiti stanje starog računa.
+- Prvotna implementacija Vježbe 8 koristila je `tokenZaPisanje()` za slanje tokena. Taj je obrazac kasnije zamijenjen izdavanjem diploma kako bi glavna funkcionalnost sučelja odgovarala namjeni aplikacije.
 - **Provjera:** `npm.cmd --prefix frontend run build` prolazi.
 - Commit: 794ddf324a622487350a0e96f442006b14383bfc
+
+### Naknadna prilagodba sučelja poslovnoj namjeni
+
+- Token-transfer obrazac i povijest ERC-20 `Transfer` događaja uklonjeni su iz glavnog sučelja. Vlasnik ugovora sada izdaje diplomu preko `issueDiploma`, nakon lokalnog izračuna PDF hasha i provjere duplikata.
+- Sučelje prikazuje potvrdu u MetaMasku, hash transakcije, stanje čekanja, ID diplome iz događaja `DiplomaIssued` i broj potvrđenog bloka. Javna provjera PDF-a ostaje dostupna bez novčanika.
+- PDF ostaje na korisnikovu uređaju; ime studenta, studij, datum i hash pohranjuju se javno i trajno na blockchainu.
+- Nova implementacija provjerena je produkcijskim frontend buildom i postojećim Hardhat testovima. Izdavanje diplome iz novog sučelja nije zasebno potvrđeno uživo na Sepoliji.
+
+### Obrazac i administratorska povijest diploma
+
+- Nakon uspješnog izdavanja frontend očisti ime studenta, studij, datum i odabranu PDF datoteku; kod odbijanja ili neuspjeha vrijednosti ostaju kako bi se unos mogao ispraviti.
+- Administrator na Sepoliji može pregledati i ručno osvježiti popis `DiplomaIssued` događaja. Svaki red prikazuje ID i podatke diplome, broj bloka te Etherscan transakciju.
+- Povijest dohvaća `from` i `to` iz potvrđene transakcije. `from` je administratorski račun, a `to` adresa ugovora. Student je primatelj zapisa diplome, ne blockchain transakcije; trenutni ugovor ne pohranjuje studentsku adresu.
+- Provjera: frontend build i Hardhat testovi prolaze; povijest i izdavanje iz ažuriranog UI-ja nisu dodatno provjereni uživo na Sepoliji.

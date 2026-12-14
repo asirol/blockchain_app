@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { contractAddress, contractChainId, deploymentBlock } from './blockchain'
 import { useDiplomaStore } from './stores/diploma'
 import { useNovcanikStore } from './stores/novcanik'
@@ -10,9 +10,12 @@ const pdf = ref(null)
 const verification = ref(null)
 const verificationError = ref('')
 const isVerifying = ref(false)
-const primateljTokena = ref('')
-const iznosTokena = ref('')
-const razlogTransfera = ref('')
+const issuePdf = ref(null)
+const issueForm = ref(null)
+const studentName = ref('')
+const studyName = ref('')
+const issueDate = ref('')
+const today = new Date().toISOString().slice(0, 10)
 
 function selectPdf(event) {
   pdf.value = event.target.files?.[0] || null
@@ -20,11 +23,41 @@ function selectPdf(event) {
   verificationError.value = ''
 }
 
+function selectIssuePdf(event) {
+  issuePdf.value = event.target.files?.[0] || null
+  diplomaStore.resetIssueStatus()
+}
+
 function formatIssuedDate(value) {
   if (!value || !value.includes('-')) return value
   const [year, month, day] = value.split('-')
   return `${day}.${month}.${year}.`
 }
+
+async function issueDiploma() {
+  await diplomaStore.issueDiploma({
+    studentName: studentName.value,
+    studyName: studyName.value,
+    issueDate: issueDate.value,
+    file: issuePdf.value,
+  })
+
+  if (diplomaStore.status === 'uspjeh') {
+    studentName.value = ''
+    studyName.value = ''
+    issueDate.value = ''
+    issuePdf.value = null
+    issueForm.value?.reset()
+  }
+}
+
+watch(
+  () => wallet.jeAdmin && wallet.jeSepolia,
+  (isAdministrator) => {
+    if (isAdministrator) void diplomaStore.loadIssuedDiplomas()
+  },
+  { immediate: true },
+)
 
 async function verifyDiploma() {
   verificationError.value = ''
@@ -69,11 +102,11 @@ async function verifyDiploma() {
 
     <main class="mx-auto max-w-5xl space-y-8 px-5 py-10 sm:px-8">
       <section class="rounded-3xl bg-[#12325b] p-6 text-white shadow-soft sm:p-9">
-        <p class="text-xs font-bold uppercase tracking-[0.16em] text-[#a9c5eb]">Novčanik i Sepolia</p>
-        <h1 class="mt-3 font-display text-3xl font-bold sm:text-4xl">Podaci tokena na Sepoliji</h1>
+        <p class="text-xs font-bold uppercase tracking-[0.16em] text-[#a9c5eb]">Diplome na Sepoliji</p>
+        <h1 class="mt-3 font-display text-3xl font-bold sm:text-4xl">Izdavanje i provjera diploma</h1>
         <p class="mt-3 max-w-2xl text-sm leading-6 text-[#d0def0]">
-          Poveži MetaMask za čitanje salda i uloge. Vlasnik ugovora može poslati tokene na Sepoliji;
-          povezivanje samo dopušta stranici da vidi odabranu adresu i samo po sebi ne traži potpis.
+          Fakultet izdaje diplomu potpisivanjem transakcije u MetaMasku. Javna provjera PDF-a ne traži
+          povezivanje novčanika; sam PDF ostaje na vašem uređaju.
         </p>
 
         <div class="mt-6 flex flex-wrap items-center gap-3">
@@ -113,20 +146,14 @@ async function verifyDiploma() {
         </p>
       </section>
 
-      <section class="grid gap-4 md:grid-cols-3">
-        <article class="rounded-2xl border border-[#e5ebf5] bg-white p-5 shadow-soft md:col-span-3">
+      <section class="grid gap-4 md:grid-cols-2">
+        <article class="rounded-2xl border border-[#e5ebf5] bg-white p-5 shadow-soft">
           <p class="text-xs font-bold uppercase tracking-wider text-[#64748b]">Povezani račun</p>
           <p class="mt-3 break-all font-mono text-sm text-[#172b4d]">
             {{ wallet.adresa || 'Novčanik nije povezan' }}
           </p>
         </article>
         <article class="rounded-2xl border border-[#e5ebf5] bg-white p-5 shadow-soft">
-          <p class="text-xs font-bold uppercase tracking-wider text-[#64748b]">Saldo tokena</p>
-          <p class="mt-3 font-display text-2xl font-bold text-[#172b4d]">
-            {{ wallet.saldo === null ? '—' : `${wallet.saldoPrikaz} ${wallet.simbol}` }}
-          </p>
-        </article>
-        <article class="rounded-2xl border border-[#e5ebf5] bg-white p-5 shadow-soft md:col-span-2">
           <p class="text-xs font-bold uppercase tracking-wider text-[#64748b]">Uloga</p>
           <p class="mt-3 font-display text-2xl font-bold text-[#172b4d]">
             {{ !wallet.adresa || !wallet.jeSepolia ? '—' : wallet.jeAdmin ? 'Administrator / vlasnik' : 'Korisnik' }}
@@ -136,158 +163,203 @@ async function verifyDiploma() {
 
       <section class="rounded-2xl border border-[#e5ebf5] bg-white p-6 shadow-soft sm:p-8">
         <div class="mb-5">
-          <p class="text-xs font-bold uppercase tracking-[0.15em] text-[#2563eb]">ERC-20 transfer</p>
-          <h2 class="mt-2 font-display text-xl font-bold text-[#172b4d]">Pošalji tokene</h2>
+          <p class="text-xs font-bold uppercase tracking-[0.15em] text-[#2563eb]">Administracija fakulteta</p>
+          <h2 class="mt-2 font-display text-xl font-bold text-[#172b4d]">Izdaj diplomu</h2>
           <p class="mt-2 text-sm leading-6 text-[#64748b]">
-            Dostupno vlasniku ugovora na Sepoliji. Iznos unosite u najmanjim jedinicama tokena (1 DPLC = 10^18);
-            razlog je samo lokalna bilješka i ne sprema se na blockchain.
+            Ime, studij, datum i PDF hash bit će javno i trajno zapisani na blockchainu.
+            PDF se obrađuje lokalno i nikad se ne prenosi.
           </p>
         </div>
         <form
+          ref="issueForm"
           v-if="wallet.jeAdmin && wallet.jeSepolia"
           class="grid gap-4 sm:grid-cols-2"
-          @submit.prevent="wallet.posaljiToken(primateljTokena, iznosTokena, razlogTransfera)"
+          @submit.prevent="issueDiploma"
         >
           <label class="grid gap-2 text-sm font-semibold text-[#334155] sm:col-span-2">
-            Adresa primatelja
+            Ime i prezime studenta
             <input
-              v-model.trim="primateljTokena"
+              v-model.trim="studentName"
               type="text"
+              required
+              maxlength="120"
               autocomplete="off"
+              :disabled="['priprema', 'potpis', 'cekanje'].includes(diplomaStore.status)"
+              placeholder="Ime Prezime"
+              class="rounded-xl border border-[#dbe6f5] bg-white px-4 py-3 text-sm"
+            >
+          </label>
+          <label class="grid gap-2 text-sm font-semibold text-[#334155] sm:col-span-2">
+            Studij i stečeni naziv
+            <input
+              v-model.trim="studyName"
+              type="text"
               required
-              placeholder="0x..."
-              class="rounded-xl border border-[#dbe6f5] bg-white px-4 py-3 font-mono text-sm"
+              :disabled="['priprema', 'potpis', 'cekanje'].includes(diplomaStore.status)"
+              placeholder="FIPU (Informatika) - univ. mag. inf."
+              class="rounded-xl border border-[#dbe6f5] bg-white px-4 py-3 text-sm"
             >
           </label>
           <label class="grid gap-2 text-sm font-semibold text-[#334155]">
-            Iznos (najmanje jedinice)
+            Datum izdavanja
             <input
-              v-model.trim="iznosTokena"
-              type="text"
-              inputmode="numeric"
-              pattern="[0-9]+"
+              v-model="issueDate"
+              type="date"
+              :max="today"
               required
-              placeholder="npr. 1000000000000000000"
-              class="rounded-xl border border-[#dbe6f5] bg-white px-4 py-3 font-mono text-sm"
+              :disabled="['priprema', 'potpis', 'cekanje'].includes(diplomaStore.status)"
+              class="rounded-xl border border-[#dbe6f5] bg-white px-4 py-3 text-sm"
             >
           </label>
           <label class="grid gap-2 text-sm font-semibold text-[#334155]">
-            Razlog (lokalna bilješka)
+            PDF diplome
             <input
-              v-model.trim="razlogTransfera"
-              type="text"
+              type="file"
+              accept="application/pdf,.pdf"
+              required
+              :disabled="['priprema', 'potpis', 'cekanje'].includes(diplomaStore.status)"
+              @change="selectIssuePdf"
               class="rounded-xl border border-[#dbe6f5] bg-white px-4 py-3 text-sm"
             >
           </label>
           <div class="sm:col-span-2">
             <button
               type="submit"
-              :disabled="wallet.status === 'potpis' || wallet.status === 'cekanje'"
+              :disabled="['priprema', 'potpis', 'cekanje'].includes(diplomaStore.status)"
               class="rounded-xl bg-[#2563eb] px-6 py-3 text-sm font-bold text-white shadow-blue transition hover:bg-[#1d4ed8] disabled:cursor-wait disabled:opacity-50"
             >
-              {{ wallet.status === 'potpis' ? 'Potvrdite u MetaMasku...' : wallet.status === 'cekanje' ? 'Čekanje potvrde...' : 'Pošalji tokene' }}
+              {{
+                diplomaStore.status === 'priprema' ? 'Priprema PDF-a...'
+                  : diplomaStore.status === 'potpis' ? 'Potvrdite u MetaMasku...'
+                    : diplomaStore.status === 'cekanje' ? 'Čekanje potvrde...'
+                      : 'Izdaj diplomu'
+              }}
             </button>
           </div>
         </form>
         <p v-else-if="!wallet.jePovezan" class="text-sm text-[#64748b]">
-          Povežite MetaMask na Sepoliji; slanje tokena dostupno je samo vlasniku ugovora.
+          Povežite fakultetski MetaMask račun na Sepoliji za izdavanje diploma.
         </p>
         <p v-else-if="!wallet.jeSepolia" class="text-sm text-[#b85d73]">
-          Promijenite mrežu na Sepoliju za slanje tokena.
+          Promijenite mrežu na Sepoliju za izdavanje diploma.
         </p>
         <p v-else class="text-sm text-[#64748b]">
-          Samo vlasnik ugovora može slati tokene.
+          Samo vlasnik ugovora može izdavati diplome.
         </p>
-        <p v-if="wallet.status === 'potpis'" role="status" class="mt-4 text-sm text-[#64748b]">
+        <p v-if="diplomaStore.status === 'priprema'" role="status" class="mt-4 text-sm text-[#64748b]">
+          PDF se obrađuje lokalno i provjerava se postoji li već njegova diploma.
+        </p>
+        <p v-else-if="diplomaStore.status === 'potpis'" role="status" class="mt-4 text-sm text-[#64748b]">
           Potvrdite transakciju u MetaMasku.
         </p>
-        <p v-else-if="wallet.status === 'cekanje'" role="status" class="mt-4 text-sm text-[#64748b]">
-          Transakcija
+        <p v-else-if="diplomaStore.status === 'cekanje'" role="status" class="mt-4 text-sm text-[#64748b]">
+          Izdavanje čeka potvrdu:
           <a
-            v-if="wallet.hash"
-            :href="`https://sepolia.etherscan.io/tx/${wallet.hash}`"
+            v-if="diplomaStore.transactionHash"
+            :href="`https://sepolia.etherscan.io/tx/${diplomaStore.transactionHash}`"
             target="_blank"
             rel="noreferrer"
             class="break-all font-mono underline"
-          >{{ wallet.hash }}</a>
-          čeka potvrdu; saldo i povijest osvježit će se nakon potvrde.
+          >{{ diplomaStore.transactionHash }}</a>
         </p>
         <p
-          v-else-if="wallet.status === 'uspjeh'"
+          v-else-if="diplomaStore.status === 'uspjeh'"
           role="status"
           class="mt-4 rounded-xl border border-[#8ee2bd] bg-[#f1fcf6] p-4 text-sm text-[#21694a]"
         >
-          {{ wallet.poruka }}
+          {{ diplomaStore.message }}
           <a
-            v-if="wallet.hash"
-            :href="`https://sepolia.etherscan.io/tx/${wallet.hash}`"
+            v-if="diplomaStore.transactionHash"
+            :href="`https://sepolia.etherscan.io/tx/${diplomaStore.transactionHash}`"
             target="_blank"
             rel="noreferrer"
             class="ml-1 font-mono text-xs underline"
-          >{{ wallet.hash }}</a>
+          >{{ diplomaStore.transactionHash }}</a>
+          <span v-if="diplomaStore.issuedPdfHash" class="mt-2 block break-all font-mono text-xs">
+            PDF hash: {{ diplomaStore.issuedPdfHash }}
+          </span>
         </p>
-        <p v-else-if="wallet.status === 'greska'" role="alert" class="mt-4 text-sm text-[#b85d73]">
-          {{ wallet.poruka }}
+        <p v-else-if="diplomaStore.status === 'greska'" role="alert" class="mt-4 text-sm text-[#b85d73]">
+          {{ diplomaStore.message }}
         </p>
       </section>
 
-      <p class="break-all text-xs leading-5 text-[#64748b]">
-        Ugovor: <span class="font-mono">{{ contractAddress }}</span>
-        · blok objave: {{ deploymentBlock }}. Čitanje ne mijenja stanje i ne troši Sepolia ETH.
-      </p>
-
-      <section class="rounded-2xl border border-[#e5ebf5] bg-white p-6 shadow-soft sm:p-8">
+      <section
+        v-if="wallet.jeAdmin && wallet.jeSepolia"
+        class="rounded-2xl border border-[#e5ebf5] bg-white p-6 shadow-soft sm:p-8"
+      >
         <div class="mb-5">
-          <p class="text-xs font-bold uppercase tracking-[0.15em] text-[#2563eb]">Događaji ugovora</p>
-          <h2 class="mt-2 font-display text-xl font-bold text-[#172b4d]">Povijest dodjela tokena</h2>
+          <p class="text-xs font-bold uppercase tracking-[0.15em] text-[#2563eb]">Administracija fakulteta</p>
+          <h2 class="mt-2 font-display text-xl font-bold text-[#172b4d]">Izdane diplome i transakcije</h2>
           <p class="mt-2 text-sm leading-6 text-[#64748b]">
-            ERC-20 `Transfer` događaji od bloka objave {{ deploymentBlock }} do najnovijeg bloka.
-            Događaj ne sadrži razlog dodjele.
+            Student je primatelj diplome, ne primatelj blockchain transakcije.
+            Transakciju potpisuje administratorski račun, a odredište joj je ovaj ugovor.
           </p>
+          <button
+            type="button"
+            :disabled="diplomaStore.issuedDiplomasLoading"
+            @click="diplomaStore.loadIssuedDiplomas()"
+            class="mt-4 rounded-lg border border-[#dbe6f5] px-4 py-2 text-xs font-bold text-[#2563eb] disabled:opacity-50"
+          >
+            {{ diplomaStore.issuedDiplomasLoading ? 'Osvježavanje...' : 'Osvježi popis' }}
+          </button>
         </div>
-        <p v-if="wallet.greskaPovijesti" role="alert" class="mb-4 text-sm text-[#b85d73]">
-          Povijest nije dostupna: {{ wallet.greskaPovijesti }}
+        <p v-if="diplomaStore.issuedDiplomasError" role="alert" class="mb-4 text-sm text-[#b85d73]">
+          Povijest diploma nije dostupna: {{ diplomaStore.issuedDiplomasError }}
         </p>
-        <div v-else-if="wallet.ucitava && !wallet.povijestDodjela.length" class="py-6 text-center text-sm text-[#64748b]">
-          Učitavanje događaja s blockchaina...
-        </div>
-        <div v-else-if="!wallet.povijestDodjela.length" class="py-6 text-center text-sm text-[#64748b]">
-          Nema Transfer događaja od bloka objave.
-        </div>
+        <p
+          v-else-if="diplomaStore.issuedDiplomasLoading && !diplomaStore.issuedDiplomas.length"
+          class="py-6 text-center text-sm text-[#64748b]"
+        >
+          Učitavanje izdanih diploma...
+        </p>
+        <p v-else-if="!diplomaStore.issuedDiplomas.length" class="py-6 text-center text-sm text-[#64748b]">
+          Još nema izdanih diploma.
+        </p>
         <div v-else class="overflow-x-auto">
-          <table class="w-full min-w-[760px] text-left">
+          <table class="w-full min-w-[900px] text-left">
             <thead>
               <tr class="border-b border-[#eaf0f7] text-[10px] uppercase tracking-wider text-[#94a3b8]">
-                <th class="pb-3 pr-4 font-bold">Član / primatelj</th>
-                <th class="pb-3 pr-4 font-bold">Iznos</th>
-                <th class="pb-3 pr-4 font-bold">Razlog</th>
+                <th class="pb-3 pr-4 font-bold">Diploma</th>
+                <th class="pb-3 pr-4 font-bold">Transakcija: od → do</th>
                 <th class="pb-3 pr-4 font-bold">Blok</th>
-                <th class="pb-3 font-bold">Transakcija</th>
+                <th class="pb-3 font-bold">Etherscan</th>
               </tr>
             </thead>
             <tbody>
               <tr
-                v-for="(transfer, index) in wallet.povijestDodjela"
-                :key="`${transfer.hashTransakcije}-${index}`"
+                v-for="issued in diplomaStore.issuedDiplomas"
+                :key="issued.transactionHash"
                 class="border-b border-[#f1f5f9] last:border-0"
               >
-                <td class="break-all py-4 pr-4 font-mono text-xs text-[#334155]">{{ transfer.clan }}</td>
-                <td class="whitespace-nowrap py-4 pr-4 text-xs font-semibold text-[#334155]">{{ transfer.iznos }} DPLC</td>
-                <td class="py-4 pr-4 text-xs text-[#64748b]">{{ transfer.razlog }}</td>
-                <td class="py-4 pr-4 text-xs text-[#64748b]">{{ transfer.brojBloka }}</td>
+                <td class="py-4 pr-4 text-xs text-[#334155]">
+                  <strong class="block">ID {{ issued.id }} · {{ issued.student }}</strong>
+                  <span class="mt-1 block">{{ issued.study }} · izdano {{ formatIssuedDate(issued.issueDate) }}</span>
+                </td>
+                <td class="py-4 pr-4 font-mono text-[10px] text-[#334155]">
+                  <span class="block break-all">{{ issued.from }}</span>
+                  <span class="my-1 block text-[#94a3b8]">↓ ugovor</span>
+                  <span class="block break-all">{{ issued.to }}</span>
+                </td>
+                <td class="py-4 pr-4 text-xs text-[#64748b]">{{ issued.blockNumber }}</td>
                 <td class="max-w-[200px] break-all py-4 font-mono text-[10px] text-[#2563eb]">
                   <a
-                    :href="`https://sepolia.etherscan.io/tx/${transfer.hashTransakcije}`"
+                    :href="`https://sepolia.etherscan.io/tx/${issued.transactionHash}`"
                     target="_blank"
                     rel="noreferrer"
                     class="hover:underline"
-                  >{{ transfer.hashTransakcije }}</a>
+                  >{{ issued.transactionHash }}</a>
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
       </section>
+
+      <p class="break-all text-xs leading-5 text-[#64748b]">
+        Ugovor: <span class="font-mono">{{ contractAddress }}</span>
+        · blok objave: {{ deploymentBlock }}. Čitanje ne mijenja stanje i ne troši Sepolia ETH.
+      </p>
 
       <section class="rounded-2xl border border-[#e5ebf5] bg-white p-6 shadow-soft sm:p-8">
         <div class="mb-5">

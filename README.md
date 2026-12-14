@@ -11,7 +11,7 @@ DiplomaChain je Web3 aplikacija za fakultete koja izdaje digitalne diplome na Se
 
 ## Frontend
 
-Frontend se nalazi u [frontend/](./frontend/) i koristi Vue 3, Vite i Pinia. MetaMask se spaja na Sepoliju radi read-only prikaza DPLC salda i uloge računa. Javna provjera PDF diplome dostupna je bez povezivanja novčanika. Sučelje ne šalje transakcije.
+Frontend se nalazi u [frontend/](./frontend/) i koristi Vue 3, Vite i Pinia. Fakultet-vlasnik ugovora izdaje diplome potpisivanjem `issueDiploma` transakcije kroz MetaMask; sučelje prikazuje status, hash transakcije, ID diplome i blok potvrde. Administratorski prikaz povijesti navodi podatke diplome te stvarni put transakcije od računa izdavatelja do adrese ugovora. PDF se lokalno hashira i ne prenosi se na blockchain, dok su ime studenta, studij, datum i PDF hash javni i trajni podaci ugovora. Javna provjera PDF-a dostupna je bez povezivanja novčanika.
 
 ### Konfiguracija frontenda za Sepoliju
 
@@ -34,8 +34,6 @@ npm install
 npm run dev
 ```
 
-`VITE_RPC_URL` je opcionalan; bez njega frontend koristi javni Sepolia RPC endpoint.
-Povijest `Transfer` događaja koristi Blockscoutov javni Sepolia JSON-RPC endpoint
-(`VITE_HISTORY_RPC_URL`), jer neki javni RPC-ji ne nude arhivske logove od bloka objave.
+`VITE_RPC_URL` je opcionalan; bez njega frontend koristi javni Sepolia RPC endpoint za javnu provjeru i provjeru dupliciranog PDF hasha.
 U MetaMasku ručno odaberi Sepolia (chain ID `11155111`). Povezivanje traži samo
 dopuštenje za čitanje adrese; čitanje salda i uloge ne traži potpis ni gas.
