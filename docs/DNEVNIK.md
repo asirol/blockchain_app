@@ -211,4 +211,4 @@ Provjera implementacije: `npm run build` prolazi. Potvrđena je veza MetaMaska s
 - **Što bi bilo da je provjera ovlasti samo u sučelju:** Provjera u sučelju može sakriti obrazac od korisnika, ali ne može spriječiti izravni poziv ugovora iz drugog računa. Bez provjere na lancu ugovorno pravilo samo-vlasnik ne bi bilo pouzdano.
 - Implementacija koristi `tokenZaPisanje()` sa signerom za slanje, dok čitanje koristi read-only provider. Hash se prikazuje tijekom čekanja potvrde; `tx.wait()` prethodi osvježavanju salda i povijesti. Tijekom potpisa/čekanja gumb je onemogućen; `gasLimit` i `gasPrice` nisu ručno zadani. Promjena računa/mreže briše status/hash/poruku, a zastarjeli zahtjev ne može vratiti stanje starog računa.
 - **Provjera:** `npm.cmd --prefix frontend run build` prolazi.
-- Commit:
+- Commit: 794ddf324a622487350a0e96f442006b14383bfc
