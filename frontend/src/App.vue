@@ -10,6 +10,9 @@ const pdf = ref(null)
 const verification = ref(null)
 const verificationError = ref('')
 const isVerifying = ref(false)
+const primateljTokena = ref('')
+const iznosTokena = ref('')
+const razlogTransfera = ref('')
 
 function selectPdf(event) {
   pdf.value = event.target.files?.[0] || null
@@ -66,11 +69,11 @@ async function verifyDiploma() {
 
     <main class="mx-auto max-w-5xl space-y-8 px-5 py-10 sm:px-8">
       <section class="rounded-3xl bg-[#12325b] p-6 text-white shadow-soft sm:p-9">
-        <p class="text-xs font-bold uppercase tracking-[0.16em] text-[#a9c5eb]">Read-only pristup</p>
+        <p class="text-xs font-bold uppercase tracking-[0.16em] text-[#a9c5eb]">Novčanik i Sepolia</p>
         <h1 class="mt-3 font-display text-3xl font-bold sm:text-4xl">Podaci tokena na Sepoliji</h1>
         <p class="mt-3 max-w-2xl text-sm leading-6 text-[#d0def0]">
-          Poveži MetaMask za čitanje salda i uloge. Povezivanje samo dopušta stranici da vidi odabranu adresu;
-          ne traži potpis i ne šalje transakcije.
+          Poveži MetaMask za čitanje salda i uloge. Vlasnik ugovora može poslati tokene na Sepoliji;
+          povezivanje samo dopušta stranici da vidi odabranu adresu i samo po sebi ne traži potpis.
         </p>
 
         <div class="mt-6 flex flex-wrap items-center gap-3">
@@ -129,6 +132,103 @@ async function verifyDiploma() {
             {{ !wallet.adresa || !wallet.jeSepolia ? '—' : wallet.jeAdmin ? 'Administrator / vlasnik' : 'Korisnik' }}
           </p>
         </article>
+      </section>
+
+      <section class="rounded-2xl border border-[#e5ebf5] bg-white p-6 shadow-soft sm:p-8">
+        <div class="mb-5">
+          <p class="text-xs font-bold uppercase tracking-[0.15em] text-[#2563eb]">ERC-20 transfer</p>
+          <h2 class="mt-2 font-display text-xl font-bold text-[#172b4d]">Pošalji tokene</h2>
+          <p class="mt-2 text-sm leading-6 text-[#64748b]">
+            Dostupno vlasniku ugovora na Sepoliji. Iznos unosite u najmanjim jedinicama tokena (1 DPLC = 10^18);
+            razlog je samo lokalna bilješka i ne sprema se na blockchain.
+          </p>
+        </div>
+        <form
+          v-if="wallet.jeAdmin && wallet.jeSepolia"
+          class="grid gap-4 sm:grid-cols-2"
+          @submit.prevent="wallet.posaljiToken(primateljTokena, iznosTokena, razlogTransfera)"
+        >
+          <label class="grid gap-2 text-sm font-semibold text-[#334155] sm:col-span-2">
+            Adresa primatelja
+            <input
+              v-model.trim="primateljTokena"
+              type="text"
+              autocomplete="off"
+              required
+              placeholder="0x..."
+              class="rounded-xl border border-[#dbe6f5] bg-white px-4 py-3 font-mono text-sm"
+            >
+          </label>
+          <label class="grid gap-2 text-sm font-semibold text-[#334155]">
+            Iznos (najmanje jedinice)
+            <input
+              v-model.trim="iznosTokena"
+              type="text"
+              inputmode="numeric"
+              pattern="[0-9]+"
+              required
+              placeholder="npr. 1000000000000000000"
+              class="rounded-xl border border-[#dbe6f5] bg-white px-4 py-3 font-mono text-sm"
+            >
+          </label>
+          <label class="grid gap-2 text-sm font-semibold text-[#334155]">
+            Razlog (lokalna bilješka)
+            <input
+              v-model.trim="razlogTransfera"
+              type="text"
+              class="rounded-xl border border-[#dbe6f5] bg-white px-4 py-3 text-sm"
+            >
+          </label>
+          <div class="sm:col-span-2">
+            <button
+              type="submit"
+              :disabled="wallet.status === 'potpis' || wallet.status === 'cekanje'"
+              class="rounded-xl bg-[#2563eb] px-6 py-3 text-sm font-bold text-white shadow-blue transition hover:bg-[#1d4ed8] disabled:cursor-wait disabled:opacity-50"
+            >
+              {{ wallet.status === 'potpis' ? 'Potvrdite u MetaMasku...' : wallet.status === 'cekanje' ? 'Čekanje potvrde...' : 'Pošalji tokene' }}
+            </button>
+          </div>
+        </form>
+        <p v-else-if="!wallet.jePovezan" class="text-sm text-[#64748b]">
+          Povežite MetaMask na Sepoliji; slanje tokena dostupno je samo vlasniku ugovora.
+        </p>
+        <p v-else-if="!wallet.jeSepolia" class="text-sm text-[#b85d73]">
+          Promijenite mrežu na Sepoliju za slanje tokena.
+        </p>
+        <p v-else class="text-sm text-[#64748b]">
+          Samo vlasnik ugovora može slati tokene.
+        </p>
+        <p v-if="wallet.status === 'potpis'" role="status" class="mt-4 text-sm text-[#64748b]">
+          Potvrdite transakciju u MetaMasku.
+        </p>
+        <p v-else-if="wallet.status === 'cekanje'" role="status" class="mt-4 text-sm text-[#64748b]">
+          Transakcija
+          <a
+            v-if="wallet.hash"
+            :href="`https://sepolia.etherscan.io/tx/${wallet.hash}`"
+            target="_blank"
+            rel="noreferrer"
+            class="break-all font-mono underline"
+          >{{ wallet.hash }}</a>
+          čeka potvrdu; saldo i povijest osvježit će se nakon potvrde.
+        </p>
+        <p
+          v-else-if="wallet.status === 'uspjeh'"
+          role="status"
+          class="mt-4 rounded-xl border border-[#8ee2bd] bg-[#f1fcf6] p-4 text-sm text-[#21694a]"
+        >
+          {{ wallet.poruka }}
+          <a
+            v-if="wallet.hash"
+            :href="`https://sepolia.etherscan.io/tx/${wallet.hash}`"
+            target="_blank"
+            rel="noreferrer"
+            class="ml-1 font-mono text-xs underline"
+          >{{ wallet.hash }}</a>
+        </p>
+        <p v-else-if="wallet.status === 'greska'" role="alert" class="mt-4 text-sm text-[#b85d73]">
+          {{ wallet.poruka }}
+        </p>
       </section>
 
       <p class="break-all text-xs leading-5 text-[#64748b]">

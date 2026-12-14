@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import { formatUnits } from 'ethers'
+import { formatUnits, isAddress } from 'ethers'
 import {
   contractChainId,
   deploymentBlock,
@@ -8,6 +8,7 @@ import {
   getHistoryContract,
   getReadOnlyContract,
   resetBrowserProvider,
+  tokenZaPisanje,
 } from '../blockchain'
 
 export const useNovcanikStore = defineStore('novcanik', () => {
@@ -20,13 +21,24 @@ export const useNovcanikStore = defineStore('novcanik', () => {
   const povijestDodjela = ref([])
   const greskaPovijesti = ref('')
   const greska = ref('')
+  const status = ref('')
+  const hash = ref('')
+  const poruka = ref('')
   const metaMaskInstaliran = ref(Boolean(getMetaMaskEthereum()))
   const spajaSe = ref(false)
   const ucitava = ref(false)
   let osvjeziZahtjev = 0
+  let zahtjevTransakcije = 0
 
   const jePovezan = computed(() => Boolean(adresa.value))
   const jeSepolia = computed(() => chainId.value === contractChainId)
+
+  function ocistiStatusTransakcije() {
+    zahtjevTransakcije++
+    status.value = ''
+    hash.value = ''
+    poruka.value = ''
+  }
 
   async function osvjezi() {
     const zahtjev = ++osvjeziZahtjev
@@ -35,6 +47,7 @@ export const useNovcanikStore = defineStore('novcanik', () => {
     greska.value = ''
 
     if (!ethereum) {
+      if (adresa.value || chainId.value) ocistiStatusTransakcije()
       adresa.value = ''
       chainId.value = ''
       saldo.value = null
@@ -53,8 +66,16 @@ export const useNovcanikStore = defineStore('novcanik', () => {
       ])
       if (zahtjev !== osvjeziZahtjev) return
 
-      chainId.value = BigInt(mreza).toString()
-      adresa.value = racuni[0] || ''
+      const noviChainId = BigInt(mreza).toString()
+      const novaAdresa = racuni[0] || ''
+      if (
+        chainId.value !== noviChainId
+        || adresa.value.toLowerCase() !== novaAdresa.toLowerCase()
+      ) {
+        ocistiStatusTransakcije()
+      }
+      chainId.value = noviChainId
+      adresa.value = novaAdresa
       saldo.value = null
       saldoPrikaz.value = ''
       jeAdmin.value = false
@@ -147,10 +168,78 @@ export const useNovcanikStore = defineStore('novcanik', () => {
     }
   }
 
+  async function posaljiToken(primatelj, iznos, razlog) {
+    const trenutniZahtjev = ++zahtjevTransakcije
+    // Pocetak: ocisti status i podatke prethodne transakcije.
+    status.value = ''
+    hash.value = ''
+    poruka.value = ''
+
+    try {
+      // Provjeri adresu i cijeli iznos prije poziva ugovora.
+      if (!isAddress(primatelj)) {
+        throw new Error('Adresa primatelja nije valjana.')
+      }
+
+      let iznosUJedinicama
+      try {
+        iznosUJedinicama = BigInt(iznos)
+      } catch {
+        throw new Error('Iznos mora biti cijeli broj.')
+      }
+      if (iznosUJedinicama <= 0n) {
+        throw new Error('Iznos mora biti veci od nule.')
+      }
+
+      // Dohvati signer tek nakon provjere unosa i koristi trenutno odabrani racun.
+      const contract = await tokenZaPisanje()
+      if (trenutniZahtjev !== zahtjevTransakcije) return
+
+      // Ovaj poziv zatrazi potpis transakcije u MetaMasku.
+      status.value = 'potpis'
+      const tx = await contract.transfer(primatelj, iznosUJedinicama)
+      if (trenutniZahtjev !== zahtjevTransakcije) return
+
+      // Prikazi hash odmah; potvrda jos ceka.
+      hash.value = tx.hash
+      status.value = 'cekanje'
+
+      // Cekaj potvrdu, osvjezi saldo i povijest, pa prikazi broj bloka.
+      const receipt = await tx.wait()
+      if (trenutniZahtjev !== zahtjevTransakcije) return
+      if (!receipt) {
+        throw new Error('Transakcija nije vratila potvrdu bloka.')
+      }
+
+      await osvjezi()
+      if (trenutniZahtjev !== zahtjevTransakcije) return
+      status.value = 'uspjeh'
+      poruka.value = `Transakcija je potvrdena u bloku ${receipt.blockNumber}.${razlog ? ` Razlog (lokalna biljeska): ${razlog}` : ''}`
+      return receipt
+    } catch (error) {
+      if (trenutniZahtjev !== zahtjevTransakcije) return
+      // Razvrstaj odbijanje, manjak ETH-a, revert ugovora i ostale greske.
+      status.value = 'greska'
+      if (error.code === 'ACTION_REJECTED') {
+        poruka.value = 'Potpisivanje transakcije odbijeno je u MetaMasku.'
+      } else if (error.code === 'INSUFFICIENT_FUNDS') {
+        poruka.value = 'Nema dovoljno Sepolia ETH-a za placanje naknade.'
+      } else if (error.reason) {
+        poruka.value = error.reason
+      } else {
+        poruka.value = error.shortMessage || error.message || 'Slanje transakcije nije uspjelo.'
+      }
+    }
+  }
+
   const ethereum = getMetaMaskEthereum()
   if (ethereum) {
-    ethereum.on?.('accountsChanged', () => { void osvjezi() })
+    ethereum.on?.('accountsChanged', () => {
+      ocistiStatusTransakcije()
+      void osvjezi()
+    })
     ethereum.on?.('chainChanged', () => {
+      ocistiStatusTransakcije()
       resetBrowserProvider()
       void osvjezi()
     })
@@ -167,6 +256,9 @@ export const useNovcanikStore = defineStore('novcanik', () => {
     povijestDodjela,
     greskaPovijesti,
     greska,
+    status,
+    hash,
+    poruka,
     metaMaskInstaliran,
     spajaSe,
     ucitava,
@@ -174,5 +266,6 @@ export const useNovcanikStore = defineStore('novcanik', () => {
     jeSepolia,
     spoji,
     osvjezi,
+    posaljiToken,
   }
 })

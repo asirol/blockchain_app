@@ -33,6 +33,11 @@ export function getReadOnlyContract() {
   return new Contract(contractAddress, deployment.abi, getBrowserProvider())
 }
 
+export async function tokenZaPisanje() {
+  const signer = await getBrowserProvider().getSigner()
+  return new Contract(contractAddress, deployment.abi, signer)
+}
+
 export function getHistoryContract() {
   if (!historyProvider) {
     historyProvider = new JsonRpcProvider(

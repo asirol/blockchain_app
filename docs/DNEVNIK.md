@@ -191,3 +191,30 @@ Provjera implementacije: `npm run build` prolazi. Potvrđena je veza MetaMaska s
 - Povijest je isprva pala s `could not coalesce error` / `pruned history unavailable` jer Publicnode RPC nema potrebnu arhiviranu povijest. Prebačen je samo upit događaja na Blockscout Sepolia JSON-RPC endpoint (`VITE_HISTORY_RPC_URL`); neovisna provjera endpointa vraća 2 događaja od bloka objave.
 - Pogrešna mreža i povratak: potvrđeno — na pogrešnoj mreži sučelje prikazuje očekivani chainId `11155111`; nakon povratka na Sepoliju podaci se vrate bez osvježavanja stranice.
 - Čitanje salda ne otvara MetaMask jer je `balanceOf` `view` poziv, izvršen preko provider-a bez potpisa ili transakcije; ne troši gas korisnika.
+
+## T8 — Web sučelje: slanje transakcija (14.12.2026.)
+- Cilj termina: Slanje transakcije iz sučelja.
+- Najkorisniji prompt (kopiran u cijelosti):
+- Što je AI napravio dobro:
+- Što je AI napravio drugačije nego što sam očekivao:
+- Što sam dodao u AGENTS.md: Danas ništa
+- Provjera:
+  - Pisanje koristi `tokenZaPisanje()` s ethers v6 signerom, dok čitanje koristi read-only ugovor s providerom.
+  - Hash se sprema nakon slanja transakcije i prikazuje u statusu `cekanje`, prije `tx.wait()`.
+  - Saldo i povijest osvježavaju se nakon uspješnog `tx.wait()`.
+  - Gumb je onemogućen tijekom statusa `potpis` i `cekanje`.
+  - Provjera ovlasti: član je mogao zaobići obrazac i izravno pozvati `transfer`, pa je bez zaštite u ugovoru mogao prenijeti tokene s vlastitog računa.
+  - Nema ručno zadanog `gasLimit` ni `gasPrice`; procjenu i naknadu određuju MetaMask i ethers.
+  - Popravljeno: pri promjeni računa ili mreže brišu se status, hash i poruka; zastarjeli zahtjev transakcije ne može ponovno prikazati stanje prethodnog računa.
+  - Redoslijed `posaljiToken` provjeren redak po redak i označen komentarima: očisti prethodno stanje, provjeri unos, dohvati signer, zatraži potpis, prikaži hash, čekaj potvrdu, osvježi podatke i tek tada prikaži uspjeh.
+  - Popravljeno: `potpis` postavlja se tek nakon validacije i dohvata signera; odbačen unos prikazuje konkretnu validacijsku poruku, a greške su razvrstane u četiri tražene vrste.
+  - Rezultat provjere: `npm.cmd --prefix frontend run build` prolazi.
+
+| Ishod | Kako ga izazvati | Što sučelje pokaže |
+|---|---|---|
+| Uspjeh | Kao administrator na Sepoliji unijeti valjanu adresu, iznos `10` najmanjih jedinica i razlog `Radionica`; potvrditi u MetaMasku. | Prikaže `Potvrdite transakciju u MetaMasku.`; nakon slanja prikaže hash kao poveznicu i poruku da čeka potvrdu; nakon potvrde prikaže `Transakcija je potvrdena u bloku N. Razlog (lokalna biljeska): Radionica` uz hash kao poveznicu. Saldo i povijest osvježavaju se nakon potvrde. |
+| Ugovor odbija | Kao administrator unijeti valjanu adresu i iznos veći od raspoloživog salda. | Status postaje greška i prikaže se ethers/RPC poruka o nedovoljnom saldu. Ovo je ERC-20 pogreška, a ne `require` poruka iz ugovora; njezin tekst može ovisiti o RPC-u. Hash uspješne transakcije se ne prikazuje. |
+| Korisnik odbija | Unijeti valjane podatke, otvoriti MetaMask potvrdu i odabrati Reject. | Prikaže `Potpisivanje transakcije odbijeno je u MetaMasku.`; nema potvrđenog hasha. |
+| Neispravan unos | U adresu unijeti `0x123`. | Prikaže `Adresa primatelja nije valjana.`; MetaMask se ne otvara i poziv ugovora se ne šalje. |
+| Nije administrator | Povezati korisnički račun na Sepoliji. | Obrazac se ne prikazuje; sučelje prikaže `Samo vlasnik ugovora može slati tokene.` i ne poziva ugovor. Ako se `transfer` ipak pozove izvan sučelja, ugovor odbija poziv s `Pristup odbijen: samo vlasnik ugovora moze izvrsiti ovu radnju.` |
+- Commit:
