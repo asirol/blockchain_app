@@ -122,8 +122,19 @@ async function verifyDiploma() {
         </article>
         <article class="rounded-2xl border border-[#e5ebf5] bg-white p-5 shadow-soft">
           <p class="text-xs font-bold uppercase tracking-wider text-[#64748b]">Saldo tokena</p>
-          <p class="mt-3 font-display text-2xl font-bold text-[#172b4d]">
-            {{ wallet.saldo === null ? '—' : `${wallet.saldoPrikaz} ${wallet.simbol}` }}
+          <p class="mt-3 min-w-0 font-display font-bold text-[#172b4d]">
+            <template v-if="wallet.saldo === null">
+              <span class="block text-2xl">—</span>
+            </template>
+            <template v-else>
+              <span
+                class="block break-all text-lg leading-tight tabular-nums sm:text-xl"
+                :title="wallet.saldoPrikaz"
+              >
+                {{ wallet.saldoPrikaz }}
+              </span>
+              <span class="mt-1 block text-lg sm:text-xl">{{ wallet.simbol }}</span>
+            </template>
           </p>
         </article>
         <article class="rounded-2xl border border-[#e5ebf5] bg-white p-5 shadow-soft md:col-span-2">
